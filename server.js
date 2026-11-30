@@ -8,8 +8,10 @@ const initSqlJs = require("sql.js");
 const app = express();
 const PORT = process.env.PORT || 3000;
 
-const DB_DIR = path.join(__dirname, "data");
+
+const DB_DIR = process.env.DATA_DIR || path.join(__dirname, "data");
 const DB_FILE = path.join(DB_DIR, "portfolio.sqlite");
+
 
 app.use(express.json());
 app.use(express.static(path.join(__dirname, "public")));
