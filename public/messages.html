@@ -1,0 +1,321 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Portfolio Admin</title>
+
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      padding: 30px;
+      font-family: Arial, sans-serif;
+      background: #10111b;
+      color: white;
+    }
+
+    .container {
+      max-width: 1000px;
+      margin: auto;
+    }
+
+    h1 {
+      color: #a78bfa;
+    }
+
+    .message-card {
+      background: #1c1d2b;
+      padding: 22px;
+      margin: 18px 0;
+      border-radius: 12px;
+      border: 1px solid #35364a;
+    }
+
+    .message-card h3 {
+      margin-top: 0;
+      color: #c4b5fd;
+    }
+
+    .email {
+      color: #a5b4fc;
+    }
+
+    .date {
+      color: #999;
+      font-size: 13px;
+    }
+
+    button {
+      background: #8b5cf6;
+      color: white;
+      padding: 12px 20px;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+    }
+
+    button:hover {
+      background: #7041d8;
+    }
+
+    .login-box {
+      background: #1c1d2b;
+      border: 1px solid #35364a;
+      padding: 22px;
+      border-radius: 12px;
+      margin: 25px 0;
+      max-width: 450px;
+    }
+
+    input {
+      display: block;
+      width: 100%;
+      padding: 12px;
+      margin: 15px 0;
+      border-radius: 8px;
+      border: 1px solid #555;
+      background: #10111b;
+      color: white;
+    }
+
+    #loginStatus {
+      color: #c4b5fd;
+    }
+
+    .delete-button {
+      background: #dc3545;
+      margin-top: 10px;
+    }
+
+    .delete-button:hover {
+      background: #b52b38;
+    }
+
+    #dashboard {
+      display: none;
+    }
+  </style>
+</head>
+
+<body>
+  <div class="container">
+
+    <h1>My Portfolio Dashboard</h1>
+    <p>Messages received from your portfolio visitors.</p>
+
+    <!-- Admin Login -->
+    <div class="login-box" id="loginBox">
+      <h2>Admin Login</h2>
+
+      <input
+        type="password"
+        id="adminPassword"
+        placeholder="Enter admin password"
+      >
+
+      <button onclick="login()">Login</button>
+
+      <p id="loginStatus"></p>
+    </div>
+
+    <!-- Dashboard -->
+    <div id="dashboard">
+
+      <button onclick="loadMessages()">Refresh Messages</button>
+
+      <button onclick="logout()" style="margin-left: 10px;">
+        Logout
+      </button>
+
+      <h2 id="count">Loading messages...</h2>
+
+      <div id="messages"></div>
+
+    </div>
+
+  </div>
+
+  <script>
+    let adminPassword = "";
+
+    // Admin Login
+    async function login() {
+      const password =
+        document.getElementById("adminPassword").value;
+
+      if (!password) {
+        document.getElementById("loginStatus").textContent =
+          "Please enter your password.";
+        return;
+      }
+
+      adminPassword = password;
+
+      try {
+        const response = await fetch("/api/messages", {
+          headers: {
+            "Authorization": "Basic " +
+              btoa("admin:" + adminPassword)
+          }
+        });
+
+        if (!response.ok) {
+          adminPassword = "";
+
+          document.getElementById("loginStatus").textContent =
+            "Incorrect password or server authentication error.";
+
+          return;
+        }
+
+        document.getElementById("loginStatus").textContent =
+          "Login successful!";
+
+        document.getElementById("loginBox").style.display = "none";
+        document.getElementById("dashboard").style.display = "block";
+
+        displayMessages(await response.json());
+
+      } catch (error) {
+        adminPassword = "";
+
+        document.getElementById("loginStatus").textContent =
+          "Could not connect to the server.";
+      }
+    }
+
+    // Logout
+    function logout() {
+      adminPassword = "";
+
+      document.getElementById("adminPassword").value = "";
+      document.getElementById("loginStatus").textContent = "";
+
+      document.getElementById("loginBox").style.display = "block";
+      document.getElementById("dashboard").style.display = "none";
+
+      document.getElementById("messages").replaceChildren();
+      document.getElementById("count").textContent = "";
+    }
+
+    // Load Messages
+    async function loadMessages() {
+      const count = document.getElementById("count");
+
+      count.textContent = "Loading messages...";
+
+      try {
+        const response = await fetch("/api/messages", {
+          headers: {
+            "Authorization": "Basic " +
+              btoa("admin:" + adminPassword)
+          }
+        });
+
+        if (response.status === 401 || response.status === 403) {
+          logout();
+          document.getElementById("loginStatus").textContent =
+            "Session rejected. Please log in again.";
+          return;
+        }
+
+        if (!response.ok) {
+          throw new Error("Could not load messages.");
+        }
+
+        const data = await response.json();
+
+        displayMessages(data);
+
+      } catch (error) {
+        count.textContent = "Error loading messages";
+        document.getElementById("messages").textContent =
+          error.message;
+      }
+    }
+
+    // Display Messages
+    function displayMessages(data) {
+      const container = document.getElementById("messages");
+      const count = document.getElementById("count");
+
+      container.replaceChildren();
+
+      count.textContent = "Total Messages: " + data.length;
+
+      if (data.length === 0) {
+        container.textContent = "No messages received yet.";
+        return;
+      }
+
+      data.forEach(item => {
+        const card = document.createElement("article");
+        card.className = "message-card";
+
+        const name = document.createElement("h3");
+        name.textContent = item.name;
+
+        const email = document.createElement("p");
+        email.className = "email";
+        email.textContent = item.email;
+
+        const message = document.createElement("p");
+        message.textContent = item.message;
+
+        const date = document.createElement("p");
+        date.className = "date";
+        date.textContent = "Received: " + item.created_at;
+
+        const deleteButton = document.createElement("button");
+        deleteButton.className = "delete-button";
+        deleteButton.textContent = "Delete Message";
+
+        deleteButton.addEventListener("click", async () => {
+          if (!confirm("Are you sure you want to delete this message?")) {
+            return;
+          }
+
+          try {
+            const result = await fetch(
+              "/api/messages/" + item.id,
+              {
+                method: "DELETE",
+                headers: {
+                  "Authorization": "Basic " +
+                    btoa("admin:" + adminPassword)
+                }
+              }
+            );
+
+            if (result.status === 401 || result.status === 403) {
+              logout();
+              document.getElementById("loginStatus").textContent =
+                "Session rejected. Please log in again.";
+              return;
+            }
+
+            if (!result.ok) {
+              throw new Error("Could not delete message.");
+            }
+
+            loadMessages();
+
+          } catch (error) {
+            alert(error.message);
+          }
+        });
+
+        card.append(name, email, message, date, deleteButton);
+
+        container.appendChild(card);
+      });
+    }
+  </script>
+
+</body>
+</html>

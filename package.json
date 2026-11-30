@@ -1,0 +1,18 @@
+{
+  "name": "student-portfolio-fullstack",
+  "version": "1.0.0",
+  "private": true,
+  "description": "A beginner-friendly full-stack student portfolio using Express and SQLite",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node --watch server.js"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "express": "^5.1.0",
+    "sql.js": "^1.13.0"
+  }
+}
