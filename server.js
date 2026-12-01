@@ -33,11 +33,14 @@ function requireAdmin(req, res, next) {
 
   const auth = req.headers.authorization || "";
 
-  if (!auth.startsWith("Basic ")) {
-    return res.status(401).json({
-      error: "Admin login required."
-    });
-  }
+if (!auth.startsWith("Basic ")) {
+  res.set("WWW-Authenticate", 'Basic realm="Admin"');
+
+  return res.status(401).json({
+    error: "Admin login required."
+  });
+}
+
 
   let credentials;
 
